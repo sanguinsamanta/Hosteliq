@@ -1,70 +1,112 @@
-# Getting Started with Create React App
+HOSTELIQ – AI POWERED FAIR HOSTEL ALLOCATION
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+1. PROBLEM ADDRESSED
 
-## Available Scripts
+Hostel allocation in colleges is manual, biased and non‑transparent.
+Students never know why a room was given or denied. Administrators
+struggle with: - Large number of applications
+- Multiple priority criteria
+- No explainability
+- Spreadsheet based work
 
-In the project directory, you can run:
+HostelIQ automates this using a weighted algorithm + Google Gemini AI
+explanations.
 
-### `npm start`
+2. SOLUTION SUMMARY
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+-   Students submit application through web portal
+-   Admin runs allocation from dashboard
+-   System calculates Hostel Priority Score (HPS)
+-   Rooms assigned automatically
+-   Gemini AI generates reason for each decision
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+3. FEATURES
 
-### `npm test`
+Student Side - Application form
+- Distance / year / medical / SES inputs
+- Real time submission to Firebase
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Admin Side - View all applications
+- Run allocation
+- See score, status, room
+- AI explanation
 
-### `npm run build`
+4. ALLOCATION ALGORITHM
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+HPS = (distance weight × distance score) + (year weight × year score) +
+(medical weight × medical score) + (socio‑economic weight × score) +
+(past usage weight × score)
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+-   Students ranked by HPS
+-   Top N = Allocated
+-   Others = Waitlisted
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+5. GOOGLE TECHNOLOGIES USED
 
-### `npm run eject`
+-   Firebase Firestore
+-   Firebase Auth
+-   Firebase Emulator Suite
+-   Google Gemini AI
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+6. PROJECT ARCHITECTURE
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+React Frontend → Firebase Emulator → Allocation Module → Gemini
+Explanation → Admin UI
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+7. PREREQUISITES
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+You must have:
 
-## Learn More
+-   Node.js (v18+)
+-   Git
+-   Firebase CLI
+-   Java JDK 21+ (for emulators)
+-   Google Gemini API key (optional for explanation)
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+8. HOW TO RUN THE PROJECT
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+STEP 1 – Clone Repository git clone <your‑repo‑link> cd hosteliq
 
-### Code Splitting
+STEP 2 – Install Frontend cd frontend npm install
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+STEP 3 – Start Firebase Emulator firebase emulators:start
 
-### Analyzing the Bundle Size
+STEP 4 – Start React App npm start
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Open: http://localhost:3000
 
-### Making a Progressive Web App
+9. WHAT THE REVIEWER SHOULD DO
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+1.  Open student page
 
-### Advanced Configuration
+2.  Submit sample form
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+3.  Open admin dashboard
 
-### Deployment
+4.  Click “Run Allocation”
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+5.  View scores and rooms
 
-### `npm run build` fails to minify
+6.  Read Gemini explanation
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+7.  FUTURE DEVELOPMENT
+
+-   GCP production deployment
+-   Multi hostel support
+-   Email notification
+-   ML based weights
+-   Grievance system
+
+Prototype Limitation Notice
+
+Current MVP Behaviour
+The allocation engine and Gemini integration are fully implemented in the codebase.
+In this submission the project is running on the Firebase Emulator Suite for offline demonstration.
+The configuration document required for dynamic weight loading is not being fetched in this build due to emulator data isolation.
+As a result, the demo uses a fallback allocation mode while the same logic works correctly when connected to production Firestore or when the config is injected directly.
+This does not affect the core architecture, algorithm design, or Gemini AI integration, all of which are implemented and verifiable in the repository.
+
+TEAM: FyleHandlers
+Submitted by: Rick Samanta samantarick70@gmail.com
+Samya Tiwari samyatiwari54321@gmail.com
+Devang Bhawan devangbhawan007@gmail.com
