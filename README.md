@@ -32,7 +32,7 @@ sent points and rank, not names, emails, roll numbers or rooms.
 
 ## Run it on your computer
 
-You need Node.js 24 and Java 21 or newer. No Firebase account is needed.
+You need Node.js 24 and Java 25 or newer. No Firebase account is needed.
 
 ```sh
 npm run setup
