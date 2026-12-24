@@ -1,0 +1,16 @@
+{
+  "name": "hosteliq",
+  "private": true,
+  "scripts": {
+    "setup": "npm install && npm --prefix functions install && npm --prefix frontend install",
+    "emulators": "firebase emulators:start --project demo-hosteliq",
+    "seed": "npm --prefix functions run seed",
+    "dev": "npm --prefix frontend run dev",
+    "test": "npm --prefix functions test && npm --prefix frontend test",
+    "test:emulator": "firebase emulators:exec --project demo-hosteliq --only auth,firestore,functions \"npm --prefix frontend run test:emulator\"",
+    "deploy": "npm --prefix frontend run build && firebase deploy"
+  },
+  "devDependencies": {
+    "firebase-tools": "^16.0.1"
+  }
+}
