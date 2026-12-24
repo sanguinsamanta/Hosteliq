@@ -3,17 +3,121 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // This rule allows anyone with your Firestore database reference to view, edit,
-    // and delete all data in your Firestore database. It is useful for getting
-    // started, but it is configured to expire after 30 days because it
-    // leaves your app open to attackers. At that time, all client
-    // requests to your Firestore database will be denied.
-    //
-    // Make sure to write security rules for your app before that time, or else
-    // all client requests to your Firestore database will be denied until you Update
-    // your rules
-    match /{document=**} {
-      allow read, write: if request.time < timestamp.date(2026, 2, 12);
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return verified() && request.auth.token.get('admin', false) == true;
+    }
+    function settings() {
+      return get(/databases/$(database)/documents/settings/allocation).data;
+    }
+    // An empty collegeDomain accepts any Google account.
+    function fromCollege() {
+      return settings().collegeDomain == ''
+        || request.auth.token.email.lower().split('@')[1] == settings().collegeDomain;
+    }
+    function hasResult(uid) {
+      return exists(/databases/$(database)/documents/results/$(uid));
+    }
+
+    match /applications/{uid} {
+      function validApplication() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'name', 'email', 'rollNumber', 'hostelType', 'year',
+            'distanceKm', 'medical', 'incomeBand', 'pastUsage', 'roomPreferences', 'status',
+            'review', 'reviewNote', 'createdAt', 'updatedAt'])
+          && d.uid == uid
+          && d.email == request.auth.token.email
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+          && d.rollNumber is string && d.rollNumber.size() > 0 && d.rollNumber.size() <= 40
+          && d.hostelType in ['boys', 'girls']
+          && d.year in [1, 2, 3, 4]
+          && d.distanceKm is number && d.distanceKm >= 0 && d.distanceKm <= 20000
+          && d.medical is bool
+          && d.incomeBand in ['low', 'mid', 'high']
+          && d.pastUsage is bool
+          && d.roomPreferences is list && d.roomPreferences.size() == 3
+          && d.roomPreferences.hasAll(['single', 'double', 'triple'])
+          // Students cannot review themselves.
+          && d.status == 'submitted' && d.review == null && d.reviewNote == ''
+          && d.updatedAt == request.time;
+      }
+      function validReview() {
+        let d = request.resource.data;
+        return d.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'review', 'reviewNote', 'reviewedAt', 'reviewedBy'])
+          && d.reviewedAt == request.time
+          && d.reviewedBy == request.auth.token.email
+          && d.reviewNote is string && d.reviewNote.size() <= 500
+          && (
+            (d.status == 'reviewed'
+              && d.review.keys().hasOnly(['distance', 'year', 'medical', 'income', 'pastUsage'])
+              && d.review.distance is bool && d.review.year is bool && d.review.medical is bool
+              && d.review.income is bool && d.review.pastUsage is bool)
+            || (d.status == 'returned' && d.review == null && d.reviewNote.size() > 0)
+          );
+      }
+
+      allow get: if verified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if verified() && request.auth.uid == uid
+        && settings().applicationsOpen == true && fromCollege() && !hasResult(uid)
+        && validApplication() && request.resource.data.createdAt == request.time;
+      // A returned application can be corrected even after applications close.
+      allow update: if verified() && request.auth.uid == uid
+        && (settings().applicationsOpen == true || resource.data.status == 'returned')
+        && fromCollege() && !hasResult(uid)
+        && validApplication() && request.resource.data.createdAt == resource.data.createdAt;
+      allow update: if isAdmin() && !hasResult(uid) && validReview();
+    }
+
+    match /hostels/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'type'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.type in ['boys', 'girls'];
+    }
+
+    match /rooms/{id} {
+      allow read, delete: if isAdmin();
+      // The id is made of the hostel and number, so a room cannot be added twice.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['hostelId', 'number', 'type'])
+        && request.resource.data.number is string
+        && request.resource.data.number.matches('^[A-Za-z0-9-]{1,12}$')
+        && request.resource.data.type in ['single', 'double', 'triple']
+        && id == request.resource.data.hostelId + '_' + request.resource.data.number
+        && exists(/databases/$(database)/documents/hostels/$(request.resource.data.hostelId));
+    }
+
+    match /settings/allocation {
+      function weight(n) { return n is number && n >= 0 && n <= 100; }
+      function validSettings() {
+        let d = request.resource.data;
+        let w = d.weights;
+        return d.keys().hasOnly(['applicationsOpen', 'collegeDomain', 'maxDistanceKm', 'weights'])
+          && d.applicationsOpen is bool
+          && d.collegeDomain is string && d.collegeDomain.matches('^([a-z0-9-]+([.][a-z0-9-]+)+)?$')
+          && d.maxDistanceKm is number && d.maxDistanceKm > 0 && d.maxDistanceKm <= 20000
+          && w.keys().hasOnly(['distance', 'year', 'medical', 'income', 'pastUsage'])
+          && weight(w.distance) && weight(w.year) && weight(w.medical)
+          && weight(w.income) && weight(w.pastUsage)
+          && w.distance + w.year + w.medical + w.income + w.pastUsage == 100;
+      }
+      allow read: if verified();
+      allow create, update: if isAdmin() && validSettings();
+    }
+
+    // Results and run history are written only by Cloud Functions.
+    match /results/{uid} {
+      allow get: if verified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+    }
+    match /runs/{id} {
+      allow read: if isAdmin();
     }
   }
 }

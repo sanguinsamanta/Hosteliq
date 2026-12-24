@@ -1,112 +1,99 @@
-HOSTELIQ – AI POWERED FAIR HOSTEL ALLOCATION
+# HostelIQ
 
-1. PROBLEM ADDRESSED
+Hostel room allocation for one college. Students apply with their Google account, the hostel office
+checks each claim, and rooms go out by a published score. Every student can see the points behind
+their result.
 
-Hostel allocation in colleges is manual, biased and non‑transparent.
-Students never know why a room was given or denied. Administrators
-struggle with: - Large number of applications
-- Multiple priority criteria
-- No explainability
-- Spreadsheet based work
+## How a room is decided
 
-HostelIQ automates this using a weighted algorithm + Google Gemini AI
-explanations.
+Each application is scored out of 100. The office can change the points in **Rules**. These are the
+starting values:
 
-2. SOLUTION SUMMARY
+| Criterion | Points | How they are earned |
+|---|---|---|
+| Distance from home | 30 | In proportion, up to the full amount at 500 km |
+| Year of study | 20 | 1st year 100%, 2nd 80%, 3rd 60%, 4th 40% |
+| Medical need | 20 | All or nothing |
+| Family income | 20 | Low 100%, middle 50%, high 0% |
+| No hostel room before | 10 | All or nothing |
 
--   Students submit application through web portal
--   Admin runs allocation from dashboard
--   System calculates Hostel Priority Score (HPS)
--   Rooms assigned automatically
--   Gemini AI generates reason for each decision
+1. The office confirms each claim. **An unconfirmed claim earns no points.**
+2. Boys and girls are ranked separately and placed only in their own hostels.
+3. Highest score chooses first. Each student gets the first room type on their own list (single,
+   double or triple sharing) that still has a bed.
+4. Ties go to more medical points, then more distance points, then whoever applied first.
+5. Everyone else joins a waiting list in rank order.
 
-3. FEATURES
+Running allocation again keeps students where they are and fills free beds from the waiting list,
+unless the office chooses to redraw every room.
 
-Student Side - Application form
-- Distance / year / medical / SES inputs
-- Real time submission to Firebase
+AI never affects a score or a room. Gemini only rewords the result when a student asks, and it is
+sent points and rank, not names, emails, roll numbers or rooms.
 
-Admin Side - View all applications
-- Run allocation
-- See score, status, room
-- AI explanation
+## Run it on your computer
 
-4. ALLOCATION ALGORITHM
+You need Node.js 24 and Java 25 or newer. No Firebase account is needed.
 
-HPS = (distance weight × distance score) + (year weight × year score) +
-(medical weight × medical score) + (socio‑economic weight × score) +
-(past usage weight × score)
+```sh
+npm run setup
+npm run emulators      # leave this running
+npm run seed           # in a second terminal, adds made-up students and rooms
+npm run dev            # then open http://localhost:3000
+```
 
--   Students ranked by HPS
--   Top N = Allocated
--   Others = Waitlisted
+Choose **Sign in with Google** and pick `office@college.test` for the hostel office, or
+`new.student@college.test` for a student. The emulators start empty each time, so seed again after a
+restart. To try the AI explanation, put `GEMINI_API_KEY=your-key` in `functions/.secret.local`.
 
-5. GOOGLE TECHNOLOGIES USED
+## Tests
 
--   Firebase Firestore
--   Firebase Auth
--   Firebase Emulator Suite
--   Google Gemini AI
+```sh
+npm test                 # scoring, allocation and screens
+npm run test:emulator    # database rules, and a whole season from applying to moving in
+```
 
-6. PROJECT ARCHITECTURE
+Both run on every pull request.
 
-React Frontend → Firebase Emulator → Allocation Module → Gemini
-Explanation → Admin UI
+## Put it online
 
-7. PREREQUISITES
+1. In the [Firebase console](https://console.firebase.google.com), open your project and switch it to
+   the Blaze plan, which Cloud Functions need. Set a budget alert.
+2. Create a Firestore database. `asia-south1` (Mumbai) matches the functions. To use another region,
+   change it in `functions/index.js` and `VITE_FUNCTIONS_REGION`.
+3. Under Authentication, turn on **Google only**.
+4. Add a web app, copy `frontend/.env.example` to `frontend/.env.production`, and fill it in.
+5. Check that `.firebaserc` names your project.
+6. Sign in to the Firebase CLI, store a **new** Gemini key, and deploy:
 
-You must have:
+   ```sh
+   npx firebase login
+   npx firebase functions:secrets:set GEMINI_API_KEY
+   npm run deploy
+   ```
 
--   Node.js (v18+)
--   Git
--   Firebase CLI
--   Java JDK 21+ (for emulators)
--   Google Gemini API key (optional for explanation)
+7. Sign in to the site once, then make yourself an admin. This needs
+   `gcloud auth application-default login` first.
 
-8. HOW TO RUN THE PROJECT
+   ```sh
+   GOOGLE_CLOUD_PROJECT=your-project-id npm --prefix functions run grant-admin -- you@college.edu
+   ```
 
-STEP 1 – Clone Repository git clone <your‑repo‑link> cd hosteliq
+8. Sign out and in again. In **Rules**, set the college email domain and open applications.
 
-STEP 2 – Install Frontend cd frontend npm install
+## Where things are
 
-STEP 3 – Start Firebase Emulator firebase emulators:start
+| Path | What it is |
+|---|---|
+| `functions/src/allocation.js` | Scoring and room allocation |
+| `functions/index.js` | Preview, publish, withdraw and explain |
+| `firestore.rules` | Who can read and write what |
+| `frontend/src/student`, `frontend/src/admin` | The two sides of the app |
+| `frontend/src/lib/api.js` | The only frontend file that talks to Firebase |
 
-STEP 4 – Start React App npm start
+## Not built yet
 
-Open: http://localhost:3000
+Document uploads, email notifications, appeals, starting a new academic year, and App Check.
 
-9. WHAT THE REVIEWER SHOULD DO
+## Team
 
-1.  Open student page
-
-2.  Submit sample form
-
-3.  Open admin dashboard
-
-4.  Click “Run Allocation”
-
-5.  View scores and rooms
-
-6.  Read Gemini explanation
-
-7.  FUTURE DEVELOPMENT
-
--   GCP production deployment
--   Multi hostel support
--   Email notification
--   ML based weights
--   Grievance system
-
-Prototype Limitation Notice
-
-Current MVP Behaviour
-The allocation engine and Gemini integration are fully implemented in the codebase.
-In this submission the project is running on the Firebase Emulator Suite for offline demonstration.
-The configuration document required for dynamic weight loading is not being fetched in this build due to emulator data isolation.
-As a result, the demo uses a fallback allocation mode while the same logic works correctly when connected to production Firestore or when the config is injected directly.
-This does not affect the core architecture, algorithm design, or Gemini AI integration, all of which are implemented and verifiable in the repository.
-
-TEAM: FyleHandlers
-Submitted by: Rick Samanta samantarick70@gmail.com
-Samya Tiwari samyatiwari54321@gmail.com
-Devang Bhawan devangbhawan007@gmail.com
+FyleHandlers: Rick Samanta, Samya Tiwari and Devang Bhawan.
